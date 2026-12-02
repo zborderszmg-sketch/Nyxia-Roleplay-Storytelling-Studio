@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Relatos — Rol & Celular por Historia</title>
+  <style>
+    :root {
+      --bg: #0e1015;
+      --panel: #161922;
+      --panel-2: #1e2330;
+      --text: #eef1f7;
+      --muted: #98a2b3;
+      --accent: #7c5cff;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --border: #2a3042;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .app-shell {
+      display: grid;
+      grid-template-columns: 300px 1fr 370px;
+      min-height: 100vh;
+    }
+    @media (max-width: 1100px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .phone-column { order: 3; }
+    }
+    .col {
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      max-height: 100vh;
+    }
+    @media (max-width: 1100px) {
+      .col { max-height: none; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+    h1, h2, h3, h4 { margin: 0; font-weight: 600; }
+    .small { font-size: 12px; color: var(--muted); }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card.active { border-color: var(--accent); background: #1a182b; }
+    input, textarea, select, button {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 68px; }
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      border: none;
+      font-weight: 600;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: var(--panel-2); border: 1px solid var(--border); }
+    button.danger { background: var(--danger); }
+    button.small-btn { width: auto; padding: 5px 10px; font-size: 12px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row.wrap { flex-wrap: wrap; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .chat-box {
+      flex: 1;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 260px;
+    }
+    .msg {
+      padding: 9px 12px;
+      border-radius: 10px;
+      max-width: 88%;
+      line-height: 1.45;
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+    .msg.user { align-self: flex-end; background: #2d2554; border: 1px solid #5846b5; }
+    .msg.bot { align-self: flex-start; background: var(--panel-2); border: 1px solid var(--border); }
+    .msg.sys { align-self: center; background: transparent; color: var(--muted); font-size: 12px; }
+
+    /* Celular por historia */
+    .phone-frame {
+      border: 3px solid #363e54;
+      border-radius: 28px;
+      padding: 12px;
+      background: #090b10;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 580px;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+    }
+    .phone-overlay {
+      background: rgba(11, 14, 21, 0.84);
+      backdrop-filter: blur(6px);
+      border-radius: 20px;
+      padding: 10px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .phone-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .phone-tabs button { padding: 6px 4px; font-size: 11px; }
+    .notif-banner {
+      background: rgba(124, 92, 255, 0.2);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .post-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .post-card img, .gallery-img {
+      width: 100%;
+      max-height: 160px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+    label.check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      width: auto;
+    }
+    label.check input { width: auto; margin: 0; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- COLUMNA 1: HISTORIAS, GUARDADO Y AJUSTES -->
+  <div class="col">
+    <div class="row" style="justify-content: space-between;">
+      <div>
+        <h2>Historias</h2>
+        <div class="small">Empieza desde 0. Guardado local + backup.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>Nueva Historia</h4>
+      <input id="storyTitle" placeholder="Título de la historia" />
+      <input id="protagName" placeholder="Nombre del protagonista (tú)" />
+      <select id="protagGender">
+        <option value="chico">Género del protagonista: Chico</option>
+        <option value="chica">Género del protagonista: Chica</option>
+        <option value="no binario">Género del protagonista: No binario</option>
+      </select>
+      <button onclick="createStory()">Crear historia</button>
+    </div>
+
+    <div id="storiesList" class="row wrap" style="flex-direction: column; align-items: stretch;"></div>
+
+    <div class="card">
+      <h4>Respaldo (Drive / Archivo)</h4>
+      <div class="row">
+        <button class="secondary" onclick="exportBackup()">Exportar .JSON</button>
+        <button class="secondary" onclick="document.getElementById('importFile').click()">Importar</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)" />
+      </div>
+      <div class="small">Guarda el archivo en Google Drive y ábrelo aquí cuando quieras restaurar todo.</div>
+    </div>
+
+    <div class="card">
+      <h4>Conexión IA (Opcional / En vivo)</h4>
+      <input id="apiUrl" placeholder="Endpoint compatible (ej. https://openrouter.ai/api/v1/chat/completions)" />
+      <input id="apiKey" type="password" placeholder="API Key (se guarda en tu navegador)" />
+      <input id="apiModel" placeholder="Modelo (ej. openai/gpt-4o-mini o gemini-2.5-flash)" />
+      <button class="secondary" onclick="saveApiConfig()">Guardar conexión</button>
+      <div class="small">Si no configuras API, la app simula respuestas de prueba para que pruebes la interfaz y las mecánicas.</div>
+    </div>
+  </div>
+
+  <!-- COLUMNA 2: PERSONAJES, ESCENARIO EN VIVO Y SALA DE ROL -->
+  <div class="col">
+    <div id="noStoryNotice" class="card">
+      <h3>Sin historia seleccionada</h3>
+      <p class="small">Crea una historia a la izquierda para empezar desde cero, agregar personajes y abrir salas individuales o grupales.</p>
+    </div>
+
+    <div id="storyWorkspace" style="display:none; flex-direction: column; gap: 12px;">
+      <div class="card">
+        <div class="row" style="justify-content: space-between;">
+          <h3 id="activeStoryTitle"></h3>
+          <span class="badge" id="activeProtagBadge"></span>
+        </div>
+        <label class="small">Escenario / Momento actual (lo defines tú mientras roleas)</label>
+        <input id="sceneInput" placeholder="Ej: En la cafetería de la esquina, llueve afuera..." oninput="updateScene()" />
+      </div>
+
+      <div class="card">
+        <h4>Agregar Personaje a esta Historia</h4>
+        <div class="row">
+          <input id="charName" placeholder="Nombre" />
+          <select id="charGender">
+            <option value="chica">Chica</option>
+            <option value="chico">Chico</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+        <textarea id="charRole" placeholder="Rol, personalidad, historia y cómo habla (sin censura ni filtros artificiales de rol)"></textarea>
+        <div class="row wrap">
+          <label class="check"><input type="checkbox" id="charCanInit" /> Puede iniciar chat contigo</label>
+          <label class="check"><input type="checkbox" id="charUncensored" checked /> Modo rol libre (sin censura)</label>
+        </div>
+        <button onclick="addCharacter()">Agregar personaje</button>
+      </div>
+
+      <div class="card">
+        <h4>Salas de Rol (Individual o Grupo)</h4>
+        <div id="roomsBar" class="row wrap"></div>
+        <div class="row" style="margin-top:6px;">
+          <input id="newGroupName" placeholder="Nombre del grupo (ej. Los del taller)" />
+          <button class="small-btn" onclick="createGroupRoom()">+ Grupo</button>
+        </div>
+        <div id="groupParticipantsPicker" class="row wrap small"></div>
+      </div>
+
+      <div class="card" style="flex:1; display:flex; flex-direction:column;">
+        <div class="row" style="justify-content: space-between;">
+          <h4 id="currentRoomTitle">Sala</h4>
+          <button class="small-btn secondary" onclick="triggerCharacterInitiative()">Que un personaje inicie</button>
+        </div>
+        <div id="chatBox" class="chat-box"></div>
+        <div class="small">Tip: usa *asteriscos* para pensar o acciones y texto normal para hablar. Solo tú decides lo que dice, piensa o hace tu protagonista.</div>
+        <div class="row">
+          <textarea id="roleInput" placeholder="Escribe lo que dices, *piensas* o *haces*..." onkeydown="handleRoleKey(event)"></textarea>
+          <button class="small-btn" style="height: 68px;" onclick="sendRoleMessage()">Enviar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COLUMNA 3: CELULAR PROPIO DE LA HISTORIA -->
+  <div class="col phone-column">
+    <div class="row" style="justify-content: space-between;">
+      <h3>Celular de la Historia</h3>
+      <button class="small-btn secondary" onclick="togglePhoneSettings()">Fondo / Ajustes</button>
+    </div>
+
+    <div id="phoneSettingsCard" class="card" style="display:none;">
+      <label class="small">Fondo de pantalla (URL de imagen)</label>
+      <input id="wallpaperUrl" placeholder="https://..." oninput="updateWallpaper()" />
+      <label class="small">Contactos del protagonista en este celular</label>
+      <div id="contactsChecklist" class="row wrap"></div>
+    </div>
+
+    <div id="phoneFrame" class="phone-frame">
+      <div class="phone-overlay">
+        <div class="row" style="justify-content: space-between;">
+          <span class="badge" id="phoneStoryLabel">Sin historia</span>
+          <span class="small" id="phoneClock"></span>
+        </div>
+        <div id="phoneNotif" class="notif-banner" style="display:none;"></div>
+
+        <div class="phone-tabs">
+          <button class="secondary" onclick="setPhoneTab('msgs')">Mensajes</button>
+          <button class="secondary" onclick="setPhoneTab('calls')">Llamadas</button>
+          <button class="secondary" onclick="setPhoneTab('gallery')">Galería</button>
+          <button class="secondary" onclick="setPhoneTab('feed')">Muro</button>
+        </div>
+
+        <div id="phoneBody" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'relatos_app_state_v1';
+
+let state = {
+  stories: [],
+  activeStoryId: null,
+  activeRoomId: null,
+  phoneTab: 'msgs',
+  api: { url: '', key: '', model: 'openai/gpt-4o-mini' }
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = { ...state, ...parsed };
+    }
+  } catch (e) { console.error(e); }
+  document.getElementById('apiUrl').value = state.api.url || '';
+  document.getElementById('apiKey').value = state.api.key || '';
+  document.getElementById('apiModel').value = state.api.model || '';
+  renderAll();
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function getActiveStory() {
+  return state.stories.find(s => s.id === state.activeStoryId) || null;
+}
+
+function createStory() {
+  const title = document.getElementById('storyTitle').value.trim();
+  const protagName = document.getElementById('protagName').value.trim() || 'Protagonista';
+  const protagGender = document.getElementById('protagGender').value;
+  if (!title) return;
+
+  const story = {
+    id: 'st_' + Date.now(),
+    title,
+    protagonist: { name: protagName, gender: protagGender },
+    scene: '',
+    characters: [],
+    rooms: [],
+    phone: {
+      wallpaper: '',
+      contacts: [], // ids de personajes agregados como contactos
+      calls: [],    // { id, withName, transcript }
+      gallery: [],  // { id, fromName, url, caption }
+      posts: []     // { id, authorId, authorName, text, imageUrl, replies: [{authorName, text}] }
+    },
+    notifications: []
+  };
+
+  state.stories.push(story);
+  state.activeStoryId = story.id;
+  state.activeRoomId = null;
+  document.getElementById('storyTitle').value = '';
+  document.getElementById('protagName').value = '';
+  saveState();
+  renderAll();
+}
+
+function selectStory(id) {
+  state.activeStoryId = id;
+  const st = getActiveStory();
+  state.activeRoomId = st && st.rooms[0] ? st.rooms[0].id : null;
+  saveState();
+  renderAll();
+}
+
+function updateScene() {
+  const st = getActiveStory();
+  if (!st) return;
+  st.scene = document.getElementById('sceneInput').value;
+  saveState();
+}
+
+function addCharacter() {
+  const st = getActiveStory();
+  if (!st) return;
+  const name = document.getElementById('charName').value.trim();
+  const gender = document.getElementById('charGender').value;
+  const role = document.getElementById('charRole').value.trim();
+  const canInitiate = document.getElementById('charCanInit').checked;
+  const uncensored = document.getElementById('charUncensored').checked;
+  if (!name) return;
+
+  const charObj = {
+    id: 'ch_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    name,
+    gender,
+    role: role || `${name} (${gender})`,
+    canInitiate,
+    uncensored,
+    knowsIds: [] // quiénes conoce este personaje
+  };
+
+  // Crea sala individual automática con este personaje
+  const soloRoom = {
+    id: 'rm_' + charObj.id,
+    name: `${charObj.name} (A solas)`,
+    type: 'solo',
+    participantIds: [charObj.id],
+    messages: []
+  };
+
+  st.characters.push(charObj);
+  st.rooms.push(soloRoom);
+  if (!state.activeRoomId) state.activeRoomId = soloRoom.id;
+
+  document.getElementById('charName').value = '';
+  document.getElementById('charRole').value = '';
+  saveState();
+  renderAll();
+}
+
+function createGroupRoom() {
+  const st = getActiveStory();
+  if (!st) return;
+  const name = document.getElementById('newGroupName').value.trim();
+  const checked = [...document.querySelectorAll('.grp-char-chk:checked')].map(el => el.value);
+  if (!name || checked.length < 1) return;
+
+  // Los miembros de un grupo se conocen entre sí
+  checked.forEach(idA => {
+    const cA = st.characters.find(c => c.id === idA);
+    if (cA) {
+      checked.forEach(idB => {
+        if (idA !== idB && !cA.knowsIds.includes(idB)) cA.knowsIds.push(idB);
+      });
+    }
+  });
+
+  const room = {
+    id: 'rm_grp_' + Date.now(),
+    name,
+    type: 'group',
+    participantIds: checked,
+    messages: []
+  };
+  st.rooms.push(room);
+  state.activeRoomId = room.id;
+  document.getElementById('newGroupName').value = '';
+  saveState();
+  renderAll();
+}
+
+function selectRoom(roomId) {
+  state.activeRoomId = roomId;
+  saveState();
+  renderRoom();
+}
+
+function buildSystemPrompt(story, room, speakerChar) {
+  const others = story.characters
+    .filter(c => c.id !== speakerChar.id)
+    .map(c => {
+      const knows = speakerChar.knowsIds.includes(c.id) ? 'se conocen' : 'no se conocen aún';
+      return `- ${c.name} (${c.gender}): ${c.role} [${knows}]`;
+    }).join('\n');
+
+  const historyText = room.messages.slice(-18).map(m => {
+    if (m.senderType === 'user') return `${story.protagonist.name}: ${m.text}`;
+    return `${m.senderName}: ${m.text}`;
+  }).join('\n');
+
+  return [
+    `Eres ${speakerChar.name}, un personaje de género ${speakerChar.gender} en una historia de rol.`,
+    `Tu rol y personalidad: ${speakerChar.role}`,
+    `El protagonista es ${story.protagonist.name} (${story.protagonist.gender}).`,
+    `REGLA ESTRICTA: Nunca escribas diálogos, pensamientos, emociones ni acciones de ${story.protagonist.name}. Solo tú decides lo que hace y dice ${speakerChar.name}.`,
+    `Distingue bien entre hablar (texto directo) y pensar/actuar (entre *asteriscos*). Mantén un tono natural, humano y coherente con tu género y rol.`,
+    room.type === 'group' ? `Estás en un chat grupal ("${room.name}"). Sé conciso/a y natural, sin mensajes largos.` : `Estás a solas con ${story.protagonist.name}.`,
+    story.scene ? `Escenario actual definido por el protagonista: ${story.scene}` : '',
+    others ? `Otros personajes en la historia:\n${others}` : '',
+    historyText ? `Historial reciente:\n${historyText}` : ''
+  ].filter(Boolean).join('\n\n');
+}
+
+async function callModel(prompt) {
+  if (!state.api.url || !state.api.key) {
+    return null; // Modo simulación local si aún no se configuran credenciales
+  }
+  const res = await fetch(state.api.url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${state.api.key}`
+    },
+    body: JSON.stringify({
+      model: state.api.model || 'openai/gpt-4o-mini',
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.9
+    })
+  });
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content?.trim() || '...';
+}
+
+async function sendRoleMessage() {
+  const st = getActiveStory();
+  if (!st) return;
+  const room = st.rooms.find(r => r.id === state.activeRoomId);
+  if (!room) return;
+  const input = document.getElementById('roleInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  room.messages.push({
+    id: 'm_' + Date.now(),
+    senderType: 'user',
+    senderName: st.protagonist.name,
+    text
+  });
+  input.value = '';
+  saveState();
+  renderRoom();
+
+  for (const cid of room.participantIds) {
+    const charObj = st.characters.find(c => c.id === cid);
+    if (!charObj) continue;
+    const prompt = buildSystemPrompt(st, room, charObj);
+    let reply = await callModel(prompt);
+    if (!reply) {
+      reply = room.type === 'group'
+        ? `*${charObj.name} mira el chat y responde breve* Entendido, ${st.protagonist.name}.`
+        : `*${charObj.name} te escucha con atención* Te sigo, ${st.protagonist.name}. ¿Qué hacemos ahora?`;
+    }
+    room.messages.push({
+      id: 'm_' + Date.now() + '_' + charObj.id,
+      senderType: 'bot',
+      senderName: charObj.name,
+      text: reply
+    });
+    saveState();
+    renderRoom();
+  }
+}
+
+function handleRoleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendRoleMessage();
+  }
+}
+
+function triggerCharacterInitiative() {
+  const st = getActiveStory();
+  if (!st) return;
+  const eligible = st.characters.filter(c => c.canInitiate);
+  if (!eligible.length) {
+    alert('Activa "Puede iniciar chat contigo" en al menos un personaje.');
+    return;
+  }
+  const chosen = eligible[Math.floor(Math.random() * eligible.length)];
+  let room = st.rooms.find(r => r.type === 'solo' && r.participantIds.includes(chosen.id));
+  if (!room) {
+    room = {
+      id: 'rm_' + chosen.id,
+      name: `${chosen.name} (A solas)`,
+      type: 'solo',
+      participantIds: [chosen.id],
+      messages: []
+    };
+    st.rooms.push(room);
+  }
+  state.activeRoomId = room.id;
+  const opener = `*${chosen.name} te escribe primero* Oye ${st.protagonist.name}, ¿estás disponible? Quería comentarte algo.`;
+  room.messages.push({
+    id: 'm_' + Date.now(),
+    senderType: 'bot',
+    senderName: chosen.name,
+    text: opener
+  });
+  st.notifications.unshift(`${chosen.name} inició una conversación contigo.`);
+  saveState();
+  renderAll();
+}
+
+// --- CELULAR DE LA HISTORIA ---
+function togglePhoneSettings() {
+  const el = document.getElementById('phoneSettingsCard');
+  el.style.display = el.style.display === 'none' ? 'flex' : 'none';
+}
+
+function updateWallpaper() {
+  const st = getActiveStory();
+  if (!st) return;
+  st.phone.wallpaper = document.getElementById('wallpaperUrl').value.trim();
+  saveState();
+  renderPhone();
+}
+
+function toggleContact(charId) {
+  const st = getActiveStory();
+  if (!st) return;
+  const idx = st.phone.contacts.indexOf(charId);
+  if (idx >= 0) st.phone.contacts.splice(idx, 1);
+  else st.phone.contacts.push(charId);
+  saveState();
+  renderPhone();
+}
+
+function setPhoneTab(tab) {
+  state.phoneTab = tab;
+  saveState();
+  renderPhone();
+}
+
+function renderPhone() {
+  const st = getActiveStory();
+  const frame = document.getElementById('phoneFrame');
+  const body = document.getElementById('phoneBody');
+  const notif = document.getElementById('phoneNotif');
+  document.getElementById('phoneClock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  if (!st) {
+    document.getElementById('phoneStoryLabel').textContent = 'Sin historia';
+    frame.style.backgroundImage = '';
+    body.innerHTML = '<div class="small">Crea una historia para activar su celular.</div>';
+    return;
+  }
+
+  document.getElementById('phoneStoryLabel').textContent = st.title;
+  frame.style.backgroundImage = st.phone.wallpaper ? `url("${st.phone.wallpaper}")` : '';
+  document.getElementById('wallpaperUrl').value = st.phone.wallpaper || '';
+
+  if (st.notifications.length) {
+    notif.style.display = 'block';
+    notif.textContent = `🔔 ${st.notifications[0]}`;
+  } else {
+    notif.style.display = 'none';
+  }
+
+  // Checklist de contactos
+  const chkContainer = document.getElementById('contactsChecklist');
+  chkContainer.innerHTML = st.characters.map(c => {
+    const checked = st.phone.contacts.includes(c.id) ? 'checked' : '';
+    return `<label class="check"><input type="checkbox" ${checked} onchange="toggleContact('${c.id}')" /> ${c.name}</label>`;
+  }).join('') || '<span class="small">Sin personajes aún</span>';
+
+  body.innerHTML = '';
+
+  if (state.phoneTab === 'msgs') {
+    const contactChars = st.characters.filter(c => st.phone.contacts.includes(c.id));
+    body.innerHTML = `
+      <div class="small">Contactos agregados: ${contactChars.length}</div>
+      ${contactChars.map(c => {
+        const room = st.rooms.find(r => r.type === 'solo' && r.participantIds.includes(c.id));
+        const lastMsg = room?.messages.slice(-1)[0]?.text || 'Sin mensajes aún';
+        return `<div class="post-card" onclick="selectRoom('${room?.id || ''}')" style="cursor:pointer">
+          <strong>${c.name}</strong> <span class="badge">${c.gender}</span>
+          <div class="small">${lastMsg}</div>
+        </div>`;
+      }).join('') || '<div class="small">Abre "Fondo / Ajustes" para agregar contactos a este celular.</div>'}
+    `;
+  } else if (state.phoneTab === 'calls') {
+    body.innerHTML = `
+      <div class="row">
+        <select id="callTarget">
+          ${st.characters.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}
+        </select>
+        <button class="small-btn" onclick="startSimulatedCall()">Llamar</button>
+      </div>
+      ${st.phone.calls.map(cl => `
+        <div class="post-card">
+          <strong>Llamada con ${cl.withName}</strong>
+          <div class="small">${cl.transcript}</div>
+        </div>
+      `).join('') || '<div class="small">No hay llamadas registradas en esta historia.</div>'}
+    `;
+  } else if (state.phoneTab === 'gallery') {
+    body.innerHTML = `
+      <input id="galImgUrl" placeholder="URL de imagen (ej. Pinterest)" />
+      <input id="galCaption" placeholder="Nota o quién la envió" />
+      <button class="small-btn" onclick="addGalleryPhoto()">Guardar en galería</button>
+      ${st.phone.gallery.map(g => `
+        <div class="post-card">
+          <img class="gallery-img" src="${g.url}" alt="imagen" />
+          <div class="small">${g.caption || 'Imagen'}</div>
+        </div>
+      `).join('')}
+    `;
+  } else if (state.phoneTab === 'feed') {
+    body.innerHTML = `
+      <textarea id="newPostText" style="min-height:48px" placeholder="Publicar en el muro de esta historia..."></textarea>
+      <input id="newPostImg" placeholder="URL de foto opcional" />
+      <button class="small-btn" onclick="createFeedPost()">Publicar</button>
+      ${st.phone.posts.map(p => `
+        <div class="post-card">
+          <strong>@${p.authorName}</strong>
+          <div>${p.text}</div>
+          ${p.imageUrl ? `<img src="${p.imageUrl}" alt="post" />` : ''}
+          <div class="small">Respuestas: ${(p.replies || []).map(r => `${r.authorName}: ${r.text}`).join(' | ') || 'Ninguna'}</div>
+        </div>
+      `).join('')}
+    `;
+  }
+}
+
+function startSimulatedCall() {
+  const st = getActiveStory();
+  if (!st || !st.characters.length) return;
+  const cid = document.getElementById('callTarget').value;
+  const ch = st.characters.find(c => c.id === cid);
+  if (!ch) return;
+  st.phone.calls.unshift({
+    id: 'cl_' + Date.now(),
+    withName: ch.name,
+    transcript: `${st.protagonist.name}: ¿Hola, ${ch.name}?\n${ch.name}: ¡Hey! Te escucho bien, ¿qué tal todo?`
+  });
+  saveState();
+  renderPhone();
+}
+
+function addGalleryPhoto() {
+  const st = getActiveStory();
+  if (!st) return;
+  const url = document.getElementById('galImgUrl').value.trim();
+  const caption = document.getElementById('galCaption').value.trim();
+  if (!url) return;
+  st.phone.gallery.unshift({ id: 'g_' + Date.now(), url, caption });
+  saveState();
+  renderPhone();
+}
+
+function createFeedPost() {
+  const st = getActiveStory();
+  if (!st) return;
+  const text = document.getElementById('newPostText').value.trim();
+  const imageUrl = document.getElementById('newPostImg').value.trim();
+  if (!text && !imageUrl) return;
+
+  const post = {
+    id: 'p_' + Date.now(),
+    authorId: 'protag',
+    authorName: st.protagonist.name,
+    text,
+    imageUrl,
+    replies: []
+  };
+
+  // Personajes que conocen al protagonista pueden comentar
+  st.characters.forEach(c => {
+    if (c.knowsIds.includes('protag') || st.phone.contacts.includes(c.id)) {
+      post.replies.push({ authorName: c.name, text: `¡Qué bueno ver esto, ${st.protagonist.name}!` });
+    }
+  });
+
+  st.phone.posts.unshift(post);
+  saveState();
+  renderPhone();
+}
+
+// --- RESPALDO Y CONFIGURACIÓN ---
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `relatos-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+}
+
+function importBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      state = JSON.parse(reader.result);
+      saveState();
+      renderAll();
+    } catch (e) {
+      alert('Archivo inválido');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function saveApiConfig() {
+  state.api = {
+    url: document.getElementById('apiUrl').value.trim(),
+    key: document.getElementById('apiKey').value.trim(),
+    model: document.getElementById('apiModel').value.trim()
+  };
+  saveState();
+  alert('Configuración guardada en tu navegador.');
+}
+
+// --- RENDERIZADO ---
+function renderAll() {
+  const list = document.getElementById('storiesList');
+  list.innerHTML = state.stories.map(s => `
+    <div class="card ${s.id === state.activeStoryId ? 'active' : ''}" onclick="selectStory('${s.id}')" style="cursor:pointer">
+      <strong>${s.title}</strong>
+      <div class="small">Protagonista: ${s.protagonist.name} (${s.protagonist.gender}) · ${s.characters.length} pers.</div>
+    </div>
+  `).join('') || '<div class="small">Aún no hay historias.</div>';
+
+  const st = getActiveStory();
+  document.getElementById('noStoryNotice').style.display = st ? 'none' : 'flex';
+  document.getElementById('storyWorkspace').style.display = st ? 'flex' : 'none';
+
+  if (st) {
+    document.getElementById('activeStoryTitle').textContent = st.title;
+    document.getElementById('activeProtagBadge').textContent = `${st.protagonist.name} · ${st.protagonist.gender}`;
+    document.getElementById('sceneInput').value = st.scene || '';
+
+    document.getElementById('groupParticipantsPicker').innerHTML = st.characters.map(c =>
+      `<label class="check"><input type="checkbox" class="grp-char-chk" value="${c.id}" /> ${c.name}</label>`
+    ).join('');
+
+    document.getElementById('roomsBar').innerHTML = st.rooms.map(r =>
+      `<button class="small-btn ${r.id === state.activeRoomId ? '' : 'secondary'}" onclick="selectRoom('${r.id}')">${r.name}</button>`
+    ).join('') || '<span class="small">Agrega un personaje para abrir salas.</span>';
+  }
+
+  renderRoom();
+  renderPhone();
+}
+
+function renderRoom() {
+  const st = getActiveStory();
+  const box = document.getElementById('chatBox');
+  if (!st) return;
+  const room = st.rooms.find(r => r.id === state.activeRoomId);
+  document.getElementById('currentRoomTitle').textContent = room ? room.name : 'Selecciona una sala';
+  if (!room) {
+    box.innerHTML = '<div class="msg sys">Crea o selecciona una sala para empezar a rolear.</div>';
+    return;
+  }
+  box.innerHTML = room.messages.map(m =>
+    `<div class="msg ${m.senderType}"><strong>${m.senderName}:</strong> ${m.text}</div>`
+  ).join('') || '<div class="msg sys">Aún no hay mensajes en esta sala.</div>';
+  box.scrollTop = box.scrollHeight;
+}
+
+loadState();
+</script>
+</body>
+</html>
